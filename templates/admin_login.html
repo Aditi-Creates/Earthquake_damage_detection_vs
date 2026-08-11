@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — Structural Damage Assessment{% endblock %}
+{% block content %}
+
+<div class="container narrow">
+    <div style="max-width: 360px; margin: 40px auto 0;">
+        <h2 style="text-align: center;">Admin login</h2>
+        <p style="color: var(--text-secondary); text-align: center; font-size: 0.9rem; margin-bottom: 24px;">
+            Sign in to manage inspection records.
+        </p>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('admin_login') }}">
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 6px;">Username</label>
+                <input type="text" name="username" required autocomplete="username"
+                       style="width: 100%; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-primary); font-family: inherit; font-size: 0.9rem;">
+            </div>
+            <div style="margin-bottom: 24px;">
+                <label style="display: block; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 6px;">Password</label>
+                <input type="password" name="password" required autocomplete="current-password"
+                       style="width: 100%; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-primary); font-family: inherit; font-size: 0.9rem;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; border: none; font-family: inherit; font-size: 0.95rem; cursor: pointer;">
+                Log in
+            </button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

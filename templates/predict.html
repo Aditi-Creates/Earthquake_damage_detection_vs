@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Run Inspection — Structural Damage Assessment{% endblock %}
+{% block content %}
+
+<div class="container narrow">
+    <h2>Run a new inspection</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 32px;">
+        Upload a photograph of a building or structure. Processing typically
+        takes a few seconds.
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash-message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" enctype="multipart/form-data" action="{{ url_for('predict') }}" id="predict-form">
+        <div class="upload-zone" id="drop-zone">
+            <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 16V4M12 4l-4 4M12 4l4 4"/>
+                    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+            </div>
+            <div style="font-weight: 600; position: relative; z-index: 1;" id="drop-label">Drop an image here, or click to browse</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px; position: relative; z-index: 1;">
+                JPG, JPEG, PNG, or BMP
+            </div>
+            <input type="file" name="image" id="file-input" accept=".jpg,.jpeg,.png,.bmp" required>
+        </div>
+
+        <div class="preview-wrap" id="preview-wrap">
+            <img id="preview-img" src="" alt="Selected image preview">
+            <div class="preview-filename" id="preview-filename"></div>
+        </div>
+
+        <div style="margin-top: 24px; text-align: center;">
+            <button type="submit" class="btn btn-primary" id="submit-btn" style="border: none; font-family: inherit; font-size: 0.95rem; cursor: pointer;">
+                Run Inspection
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="processing-overlay" id="processing-overlay">
+    <div class="processing-spinner"></div>
+    <div class="processing-text" id="processing-text">Analyzing image...</div>
+    <div class="processing-steps">
+        <div class="step" id="step-1">Running YOLOv8 detection</div>
+        <div class="step" id="step-2">Classifying damage regions</div>
+        <div class="step" id="step-3">Estimating severity</div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var dropZone = document.getElementById('drop-zone');
+    var fileInput = document.getElementById('file-input');
+    var dropLabel = document.getElementById('drop-label');
+    var previewWrap = document.getElementById('preview-wrap');
+    var previewImg = document.getElementById('preview-img');
+    var previewFilename = document.getElementById('preview-filename');
+    var form = document.getElementById('predict-form');
+    var overlay = document.getElementById('processing-overlay');
+
+    function showPreview(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            previewImg.src = e.target.result;
+            previewFilename.textContent = file.name;
+            previewWrap.classList.add('active');
+            dropLabel.textContent = 'Image selected — click "Run Inspection" or drop a new one';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    fileInput.addEventListener('change', function () {
+        showPreview(fileInput.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--accent)';
+    });
+
+    dropZone.addEventListener('dragleave', function () {
+        dropZone.style.borderColor = '';
+    });
+
+    dropZone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dropZone.style.borderColor = '';
+        if (e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            showPreview(fileInput.files[0]);
+        }
+    });
+
+    form.addEventListener('submit', function () {
+        overlay.classList.add('active');
+
+        var steps = ['step-1', 'step-2', 'step-3'];
+        var texts = [
+            'Running detection...',
+            'Classifying damage...',
+            'Estimating severity...'
+        ];
+
+        steps.forEach(function (id, index) {
+            setTimeout(function () {
+                document.getElementById('processing-text').textContent = texts[index];
+                steps.forEach(function (s, i) {
+                    var el = document.getElementById(s);
+                    if (i < index) { el.classList.add('done'); el.classList.remove('active'); }
+                    else if (i === index) { el.classList.add('active'); }
+                    else { el.classList.remove('active', 'done'); }
+                });
+            }, index * 1200);
+        });
+    });
+})();
+</script>
+
+{% endblock %}

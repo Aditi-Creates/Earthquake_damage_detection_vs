@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}History — Structural Damage Assessment{% endblock %}
+{% block content %}
+
+<div class="container">
+    <h2>Inspection History</h2>
+    <p style="color: var(--text-secondary);">All past inspections, most recent first.</p>
+
+    {% if predictions|length == 0 %}
+        <div class="empty-state">
+            <p>No inspections yet.</p>
+            <a href="{{ url_for('predict') }}" class="btn btn-primary" style="margin-top: 16px;">Run your first inspection</a>
+        </div>
+    {% else %}
+        <div style="overflow-x: auto;">
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Filename</th>
+                    <th>Date</th>
+                    <th>Severity</th>
+                    <th>Coverage</th>
+                    <th>Regions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in predictions %}
+                <tr onclick="window.location.href='{{ url_for('detail', prediction_id=p['id']) }}'" style="cursor: pointer;">
+                    <td><img class="thumb" src="{{ url_for('static', filename=p['annotated_image_path']) }}" alt=""></td>
+                    <td>{{ p['original_filename'] }}</td>
+                    <td class="mono" style="color: var(--text-secondary); font-size: 0.85rem;">{{ p['timestamp'] }}</td>
+                    <td>
+                        <span class="severity-badge sev-{{ p['severity']|lower|replace(' ', '-') }}">
+                            {{ p['severity'] }}
+                        </span>
+                    </td>
+                    <td class="mono">{{ p['damage_coverage_percent'] }}%</td>
+                    <td class="mono">{{ p['counted_regions'] }} / {{ p['total_regions_detected'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Home — Structural Damage Assessment{% endblock %}
+{% block content %}
+
+<div class="container">
+    <div class="hero">
+        <div class="hero-content">
+            <div class="grid-decoration"></div>
+            <div class="eyebrow">AI-Based Post-Earthquake Inspection</div>
+            <h1>Detect, classify, and score structural damage from a single photograph.</h1>
+            <p class="lead">
+                Upload a post-earthquake building photo. The system detects damaged
+                regions, classifies each into one of seven damage types, and
+                estimates an overall severity level — combining a YOLOv8 detector,
+                an EfficientNetB0 classifier, and an area-weighted rule-based
+                severity estimator into one pipeline.
+            </p>
+            <div style="margin-top: 32px; display: flex; gap: 12px;">
+                <a href="{{ url_for('predict') }}" class="btn btn-primary">Run an inspection</a>
+                <a href="{{ url_for('history') }}" class="btn btn-secondary">View past results</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value mono" data-count="{{ stats.total }}">0</div>
+            <div class="stat-label">Total Inspections</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value mono" data-count="{{ stats.by_severity.get('HIGH DAMAGE', 0) + stats.by_severity.get('SEVERE DAMAGE', 0) }}">0</div>
+            <div class="stat-label">High / Severe Cases</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value mono" data-count="{{ stats.by_severity.get('NO DAMAGE', 0) }}">0</div>
+            <div class="stat-label">No Damage Detected</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value mono" data-count="7">0</div>
+            <div class="stat-label">Damage Categories</div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var counters = document.querySelectorAll('[data-count]');
+    var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    counters.forEach(function (el, index) {
+        var target = parseInt(el.getAttribute('data-count'), 10);
+
+        if (prefersReducedMotion) {
+            el.textContent = target;
+            return;
+        }
+
+        setTimeout(function () {
+            var start = null;
+            var duration = 700;
+
+            function step(timestamp) {
+                if (!start) start = timestamp;
+                var progress = Math.min((timestamp - start) / duration, 1);
+                var eased = 1 - Math.pow(1 - progress, 3);
+                el.textContent = Math.round(eased * target);
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }, 150 + index * 60);
+    });
+})();
+</script>
+
+{% endblock %}

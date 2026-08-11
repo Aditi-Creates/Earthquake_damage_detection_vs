@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Structural Damage Assessment{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        (function () {
+            var saved = localStorage.getItem('theme');
+            var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+</head>
+<body>
+    <div class="navbar">
+        <div class="brand">
+            FIELD.DAMAGE-ASSESSMENT
+            <span class="tag">v1.0</span>
+        </div>
+        <nav>
+            <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}active{% endif %}">Home</a>
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('predict') }}" class="{% if request.endpoint == 'predict' %}active{% endif %}">Predict</a>
+                <a href="{{ url_for('history') }}" class="{% if request.endpoint == 'history' %}active{% endif %}">History</a>
+                <a href="{{ url_for('logout') }}">Log out ({{ session.get('username') }})</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="{% if request.endpoint == 'login' %}active{% endif %}">Log in</a>
+                <a href="{{ url_for('signup') }}" class="{% if request.endpoint == 'signup' %}active{% endif %}">Sign up</a>
+            {% endif %}
+            <a href="{{ url_for('admin_panel') }}" class="{% if request.endpoint in ['admin_panel', 'admin_login'] %}active{% endif %}">Admin</a>
+            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light and dark mode" type="button">
+                <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                </svg>
+                <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+        </nav>
+    </div>
+
+    {% block content %}{% endblock %}
+
+    <script>
+        (function () {
+            var toggle = document.getElementById('theme-toggle');
+            var sunIcon = document.getElementById('icon-sun');
+            var moonIcon = document.getElementById('icon-moon');
+
+            function updateIcons() {
+                var current = document.documentElement.getAttribute('data-theme');
+                sunIcon.style.display = current === 'light' ? 'none' : 'block';
+                moonIcon.style.display = current === 'light' ? 'block' : 'none';
+            }
+
+            updateIcons();
+
+            toggle.addEventListener('click', function () {
+                var current = document.documentElement.getAttribute('data-theme');
+                var next = current === 'light' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('theme', next);
+                updateIcons();
+            });
+        })();
+    </script>
+</body>
+</html>

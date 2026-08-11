@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — Structural Damage Assessment{% endblock %}
+{% block content %}
+
+<div class="container">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h2 style="margin: 0;">Admin panel</h2>
+        <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary" style="font-size: 0.85rem; padding: 8px 16px;">Log out</a>
+    </div>
+    <p style="color: var(--text-secondary);">Manage all inspection records.</p>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash-message" style="background: rgba(76, 175, 109, 0.12); border-color: var(--sev-low);">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="stats-grid" style="margin-top: 24px;">
+        <div class="stat-card">
+            <div class="stat-value mono">{{ stats.total }}</div>
+            <div class="stat-label">Total Records</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value mono">{{ stats.by_severity.get('SEVERE DAMAGE', 0) }}</div>
+            <div class="stat-label">Severe Cases</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value mono">{{ stats.by_severity.get('HIGH DAMAGE', 0) }}</div>
+            <div class="stat-label">High Cases</div>
+        </div>
+    </div>
+
+    {% if predictions|length == 0 %}
+        <div class="empty-state">
+            <p>No records yet.</p>
+        </div>
+    {% else %}
+        <div style="overflow-x: auto;">
+        <table class="history-table" style="margin-top: 32px;">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Image</th>
+                    <th>Filename</th>
+                    <th>Date</th>
+                    <th>Severity</th>
+                    <th>Coverage</th>
+                    <th>Flag</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in predictions %}
+                <tr>
+                    <td class="mono" style="color: var(--text-secondary);">{{ p['id'] }}</td>
+                    <td><img class="thumb" src="{{ url_for('static', filename=p['annotated_image_path']) }}" alt=""></td>
+                    <td><a href="{{ url_for('detail', prediction_id=p['id']) }}">{{ p['original_filename'] }}</a></td>
+                    <td class="mono" style="color: var(--text-secondary); font-size: 0.85rem;">{{ p['timestamp'] }}</td>
+                    <td>
+                        <span class="severity-badge sev-{{ p['severity']|lower|replace(' ', '-') }}">
+                            {{ p['severity'] }}
+                        </span>
+                    </td>
+                    <td class="mono">{{ p['damage_coverage_percent'] }}%</td>
+                    <td>
+                        {% if p['warning_reason'] %}
+                            <span style="color: var(--sev-moderate); font-size: 0.78rem;">flagged</span>
+                        {% else %}
+                            <span style="color: var(--text-secondary); font-size: 0.78rem;">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_delete', prediction_id=p['id']) }}"
+                              onsubmit="return confirm('Delete this record permanently?');">
+                            <button type="submit" style="background: transparent; border: 1px solid var(--sev-high); color: var(--sev-high); font-size: 0.78rem; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-family: inherit;">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,15 @@
+path: E:/Earthquake_vs/dataset/yolo_split
+
+
+train: images/train
+val: images/validation
+test: images/test
+
+names:
+  0: Crack
+  1: Spalling
+  2: Corrosion/Exposed rebar
+  3: Leaching
+  4: Debris
+  5: Other damage/mechanism
+  6: Non structural damage

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Inspection Detail — Structural Damage Assessment{% endblock %}
+{% block content %}
+
+<div class="container">
+    <a href="{{ url_for('history') }}" style="color: var(--text-secondary); font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back to history
+    </a>
+
+    <div style="display: flex; align-items: center; gap: 16px; margin-top: 16px; flex-wrap: wrap;">
+        <h2 style="margin: 0;">{{ prediction['original_filename'] }}</h2>
+        <span class="severity-placard sev-{{ prediction['severity']|lower|replace(' ', '-') }}">
+            {{ prediction['severity'] }}
+        </span>
+    </div>
+    <p class="mono" style="color: var(--text-secondary); font-size: 0.85rem;">{{ prediction['timestamp'] }}</p>
+
+    {% if prediction['warning_reason'] == 'no_damage_confirmed' %}
+    <div class="flash-message" style="background: var(--tag-safe-bg); border-color: var(--tag-safe); display: flex; gap: 10px; align-items: flex-start;">
+        <strong style="color: var(--tag-safe); flex-shrink: 0;">No Damage —</strong>
+        <span>{{ prediction['warning_message'] }}</span>
+    </div>
+    {% elif prediction['warning_reason'] in ['likely_irrelevant', 'low_confidence_low_coverage'] %}
+    <div class="flash-message" style="background: var(--tag-restricted-bg); border-color: var(--tag-restricted); display: flex; gap: 10px; align-items: flex-start;">
+        <strong style="color: var(--tag-restricted); flex-shrink: 0;">Irrelevant Image —</strong>
+        <span>{{ prediction['warning_message'] }}</span>
+    </div>
+    {% endif %}
+
+    <div class="detail-grid">
+        <div>
+            <div id="image-wrap" style="position: relative; display: inline-block; width: 100%;">
+                <img class="detail-image" id="detail-img" src="{{ url_for('static', filename=prediction['annotated_image_path']) }}" alt="Annotated prediction" style="display: block; width: 100%;">
+                {% for r in regions %}
+                <div class="region-overlay" data-region="{{ r.region }}"
+                     style="position: absolute;
+                            left: {{ r.bbox_percent.left }}%;
+                            top: {{ r.bbox_percent.top }}%;
+                            width: {{ r.bbox_percent.width }}%;
+                            height: {{ r.bbox_percent.height }}%;
+                            border: 2px solid var(--accent);
+                            border-radius: 2px;
+                            opacity: 0;
+                            transition: opacity 0.15s ease;
+                            pointer-events: none;
+                            box-shadow: 0 0 0 2000px rgba(0,0,0,0.35);"></div>
+                {% endfor %}
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 8px;">
+                Hover a row in the table below to highlight that region on the image.
+            </p>
+        </div>
+
+        <div class="metrics-panel">
+            <h3 style="font-size: 1rem; margin-bottom: 4px;">Assessment summary</h3>
+
+            <div class="gauge-wrap">
+                {% set pct = (prediction['severity_points'] / 12 * 100) %}
+                {% set circumference = 2 * 3.14159265 * 52 %}
+                {% set offset = circumference - (circumference * pct / 100) %}
+                {% set gauge_color = {
+                    'NO DAMAGE': '#3E8E5C',
+                    'LOW DAMAGE': '#6BAA3F',
+                    'MODERATE DAMAGE': '#D4A017',
+                    'HIGH DAMAGE': '#D9542D',
+                    'SEVERE DAMAGE': '#C22F2F'
+                } %}
+                <svg width="140" height="140" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border)" stroke-width="10"/>
+                    <circle id="gauge-arc" cx="60" cy="60" r="52" fill="none"
+                            stroke="{{ gauge_color[prediction['severity']] }}"
+                            stroke-width="10" stroke-linecap="round"
+                            stroke-dasharray="{{ circumference }}"
+                            stroke-dashoffset="{{ circumference }}"
+                            data-target-offset="{{ offset }}"
+                            transform="rotate(-90 60 60)"
+                            style="transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1);"/>
+                    <text id="gauge-number" x="60" y="56" text-anchor="middle" fill="var(--text-primary)"
+                          font-family="'IBM Plex Mono', monospace" font-size="22" font-weight="500">
+                        0/12
+                    </text>
+                    <text x="60" y="74" text-anchor="middle" fill="var(--text-secondary)"
+                          font-family="'IBM Plex Sans', sans-serif" font-size="8" letter-spacing="1">
+                        SEVERITY
+                    </text>
+                </svg>
+            </div>
+
+            <div class="metric-row">
+                <span class="label">Damage Coverage</span>
+                <span class="value">{{ prediction['damage_coverage_percent'] }}%</span>
+            </div>
+            <div class="metric-row">
+                <span class="label">Average Damage Score</span>
+                <span class="value">{{ prediction['average_damage_score'] }}</span>
+            </div>
+            <div class="metric-row">
+                <span class="label">Counted Regions</span>
+                <span class="value">{{ prediction['counted_regions'] }} / {{ prediction['total_regions_detected'] }}</span>
+            </div>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 40px;">Detected regions</h3>
+    <div style="overflow-x: auto;">
+    <table class="regions-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Damage Type</th>
+                <th>Confidence</th>
+                <th>Area of Image</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in regions %}
+            <tr class="region-row {% if not r.counted %}excluded{% endif %}" data-region="{{ r.region }}" style="cursor: pointer;">
+                <td>{{ r.region }}</td>
+                <td>{{ r.damage_type }}</td>
+                <td>{{ r.confidence }}%</td>
+                <td>{{ r.area_percent }}%</td>
+                <td>{{ "Counted" if r.counted else "Below threshold" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var rows = document.querySelectorAll('.region-row');
+        var overlays = document.querySelectorAll('.region-overlay');
+
+        function showOverlay(regionId) {
+            overlays.forEach(function (el) {
+                el.style.opacity = el.getAttribute('data-region') === regionId ? '1' : '0';
+            });
+        }
+
+        function hideAll() {
+            overlays.forEach(function (el) { el.style.opacity = '0'; });
+        }
+
+        rows.forEach(function (row) {
+            var regionId = row.getAttribute('data-region');
+            row.addEventListener('mouseenter', function () { showOverlay(regionId); });
+            row.addEventListener('mouseleave', hideAll);
+            row.addEventListener('click', function () { showOverlay(regionId); });
+        });
+
+        var wrap = document.getElementById('image-wrap');
+        if (wrap) {
+            wrap.addEventListener('mouseleave', hideAll);
+        }
+    })();
+
+    (function () {
+        var arc = document.getElementById('gauge-arc');
+        var numberEl = document.getElementById('gauge-number');
+        var targetPoints = {{ prediction['severity_points'] }};
+        var targetOffset = parseFloat(arc.getAttribute('data-target-offset'));
+
+        var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (prefersReducedMotion) {
+            arc.style.transition = 'none';
+            arc.setAttribute('stroke-dashoffset', targetOffset);
+            numberEl.textContent = targetPoints + '/12';
+            return;
+        }
+
+        requestAnimationFrame(function () {
+            setTimeout(function () {
+                arc.setAttribute('stroke-dashoffset', targetOffset);
+            }, 100);
+        });
+
+        var startTime = null;
+        var duration = 1100;
+
+        function animateNumber(timestamp) {
+            if (!startTime) startTime = timestamp;
+            var progress = Math.min((timestamp - startTime) / duration, 1);
+            var eased = 1 - Math.pow(1 - progress, 3);
+            var current = Math.round(eased * targetPoints);
+            numberEl.textContent = current + '/12';
+            if (progress < 1) {
+                requestAnimationFrame(animateNumber);
+            }
+        }
+        requestAnimationFrame(animateNumber);
+    })();
+</script>
+
+{% endblock %}
